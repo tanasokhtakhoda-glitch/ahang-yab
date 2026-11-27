@@ -1,0 +1,28 @@
+name: Supabase keepalive
+
+on:
+  schedule:
+    - cron: "17 5,17 * * *"
+  workflow_dispatch:
+
+jobs:
+  keepalive:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Read and write a heartbeat row
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_KEY: ${{ secrets.SUPABASE_KEY }}
+        run: |
+          set -e
+          NOW=$(date -u +%Y-%m-%dT%H:%M:%SZ)
+          curl -sS -f -o /dev/null -w "read: %{http_code}\n" \
+            "$SUPABASE_URL/rest/v1/bot_settings?select=key&limit=1" \
+            -H "apikey: $SUPABASE_KEY"
+          curl -sS -f -o /dev/null -w "write: %{http_code}\n" \
+            -X POST "$SUPABASE_URL/rest/v1/bot_settings?on_conflict=key" \
+            -H "apikey: $SUPABASE_KEY" \
+            -H "Content-Type: application/json" \
+            -H "Prefer: resolution=merge-duplicates,return=minimal" \
+            -d "{\"key\":\"heartbeat\",\"value\":\"$NOW\",\"updated_at\":\"$NOW\"}"
+          echo "heartbeat ok $NOW"
