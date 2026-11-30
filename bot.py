@@ -319,10 +319,7 @@ PROMPTS = {
 async def ask(uid, chat_id, message_id, state):
     text, cancel_target = PROMPTS[state]
     await db.set_state(uid, state)
-    await edit_message(chat_id, message_id, text, back_markup(cancel_target, "❌ انصراف"))
-
-
-# ---------- پیام همگانی و پین ----------
+    await edit_message(chat_id, message_id, text, back_markup(cancel_target, "❌ انصراف"))# ---------- پیام همگانی و پین ----------
 
 BCM_TEXT = "📢 <b>پیام همگانی</b>\n\nیک گزینه را انتخاب کنید:"
 BUSY_TEXT = "⏳ یک عملیات همگانی (ارسال یا برداشتن پین) در حال انجام است. تا پایان آن صبر کنید."
@@ -692,7 +689,117 @@ async def handle_admin_input(msg: dict, uid, chat_id, st: dict) -> bool:
             )
         return True
 
-    return False
+    return False# ---------- زبان کاربران (فارسی و آلمانی) ----------
+
+T = {
+    "fa": {
+        "welcome": (
+            "سلام! 👋\n"
+            "یک پیام صوتی، فایل آهنگ (mp3) یا ویدیو برایم بفرستید تا نام آهنگ را پیدا کنم.\n\n"
+            "نکته: اگر آهنگ از اول فایل شروع نمی‌شود، موقع فرستادن فایل در بخش توضیح (caption) "
+            "ثانیه‌ی شروع را بنویسید. مثلاً 30 یا 1:20\n\n"
+            "محدودیت: فایل‌ها تا ۲۰ مگابایت."
+        ),
+        "banned": "⛔ دسترسی شما به این ربات مسدود شده است.",
+        "maintenance": "🛠 ربات در حال تعمیر است. لطفاً کمی بعد دوباره امتحان کنید.",
+        "join_title": "🔒 <b>برای استفاده از ربات، ابتدا در کانال‌های زیر عضو شوید:</b>",
+        "join_after": "بعد از عضویت، دکمه‌ی «عضو شدم» را بزنید.",
+        "join_btn": "📢 عضویت در",
+        "join_check_btn": "✅ عضو شدم، بررسی کن",
+        "join_not_yet": "هنوز در همه‌ی کانال‌ها عضو نشده‌اید.",
+        "join_ok": "✅ عضویت شما تأیید شد.",
+        "processing": "در حال شناسایی… (ممکن است تا یک دقیقه طول بکشد)",
+        "send_file": "لطفاً یک پیام صوتی، فایل آهنگ یا ویدیو بفرستید. راهنما: /help",
+        "too_big": "این فایل بزرگ‌تر از ۲۰ مگابایت است. فایل کوچک‌تری بفرستید.",
+        "file_fail": "فایل دریافت نشد. شاید بیش از ۲۰ مگابایت است.",
+        "download_fail": "دریافت فایل از تلگرام شکست خورد. دوباره امتحان کنید.",
+        "bad_audio": "این فایل صدا ندارد یا خوانده نشد. فایل دیگری امتحان کنید.",
+        "timeout": "شناسایی بیش از حد طول کشید. کمی بعد دوباره امتحان کنید.",
+        "not_found": "آهنگ پیدا نشد. از بخش دیگری از آهنگ (با نوشتن ثانیه‌ی شروع در توضیح فایل) امتحان کنید.",
+        "yt": "▶️ یوتیوب",
+        "sp": "🟢 اسپاتیفای",
+        "copy": "📋 کپی نام آهنگ",
+        "lang_btn": "🌐 زبان / Sprache",
+    },
+    "de": {
+        "welcome": (
+            "Hallo! 👋\n"
+            "Schick mir eine Sprachnachricht, eine Musikdatei (mp3) oder ein Video, "
+            "und ich finde den Songtitel.\n\n"
+            "Tipp: Wenn der Song nicht am Anfang der Datei beginnt, schreib beim Senden "
+            "die Startsekunde in die Beschriftung (Caption), z. B. 30 oder 1:20\n\n"
+            "Limit: Dateien bis 20 MB."
+        ),
+        "banned": "⛔ Dein Zugang zu diesem Bot wurde gesperrt.",
+        "maintenance": "🛠 Der Bot wird gerade gewartet. Bitte versuche es später noch einmal.",
+        "join_title": "🔒 <b>Um den Bot zu nutzen, tritt zuerst diesen Kanälen bei:</b>",
+        "join_after": "Tippe nach dem Beitritt auf „Ich bin beigetreten“.",
+        "join_btn": "📢 Beitreten:",
+        "join_check_btn": "✅ Ich bin beigetreten – prüfen",
+        "join_not_yet": "Du bist noch nicht in allen Kanälen.",
+        "join_ok": "✅ Deine Mitgliedschaft wurde bestätigt.",
+        "processing": "Wird erkannt… (kann bis zu einer Minute dauern)",
+        "send_file": "Bitte sende eine Sprachnachricht, eine Musikdatei oder ein Video. Hilfe: /help",
+        "too_big": "Diese Datei ist größer als 20 MB. Sende bitte eine kleinere Datei.",
+        "file_fail": "Die Datei konnte nicht abgerufen werden. Vielleicht ist sie größer als 20 MB.",
+        "download_fail": "Der Download von Telegram ist fehlgeschlagen. Versuche es bitte erneut.",
+        "bad_audio": "Diese Datei enthält keinen Ton oder konnte nicht gelesen werden. Versuche eine andere Datei.",
+        "timeout": "Die Erkennung hat zu lange gedauert. Versuche es bitte später noch einmal.",
+        "not_found": "Song nicht gefunden. Versuche eine andere Stelle des Songs (Startsekunde in die Beschriftung der Datei schreiben).",
+        "yt": "▶️ YouTube",
+        "sp": "🟢 Spotify",
+        "copy": "📋 Songnamen kopieren",
+        "lang_btn": "🌐 زبان / Sprache",
+    },
+}
+
+CHOOSE_LANG_TEXT = "🌐 زبان خود را انتخاب کنید\nWähle deine Sprache"
+
+
+def norm_lang(lang) -> str:
+    return lang if lang in T else "fa"
+
+
+def tr(lang, key: str) -> str:
+    return T.get(lang, T["fa"]).get(key) or T["fa"][key]
+
+
+def lang_markup() -> dict:
+    return {
+        "inline_keyboard": [
+            [btn("🇮🇷 فارسی", "lang:fa"), btn("🇩🇪 Deutsch", "lang:de")]
+        ]
+    }
+
+
+def welcome_markup(lang, admin: bool) -> dict:
+    rows = [[btn(tr(lang, "lang_btn"), "lang:menu")]]
+    if admin:
+        rows.append([btn("⚙️ تنظیمات", "adm:menu")])
+    return {"inline_keyboard": rows}
+
+
+async def handle_lang_callback(cb: dict):
+    uid = (cb.get("from") or {}).get("id")
+    msg = cb.get("message") or {}
+    chat_id = (msg.get("chat") or {}).get("id")
+    message_id = msg.get("message_id")
+    code = (cb.get("data") or "")[5:]
+    await tg("answerCallbackQuery", {"callback_query_id": cb.get("id")})
+    if not (uid and chat_id and message_id):
+        return
+    if code == "menu":
+        await edit_message(chat_id, message_id, CHOOSE_LANG_TEXT, lang_markup())
+        return
+    if code not in T:
+        return
+    if db.ENABLED:
+        try:
+            await db.set_lang(uid, code)
+        except Exception as e:
+            log("set_lang error:", repr(e))
+    admin = await is_admin(uid)
+    await edit_message(chat_id, message_id, tr(code, "welcome"), welcome_markup(code, admin))
 
 
 # ---------- جویین اجباری ----------
@@ -747,15 +854,15 @@ async def join_status(uid) -> list:
     return list(zip(chans, flags))
 
 
-def join_text(status) -> str:
-    lines = ["🔒 <b>برای استفاده از ربات، ابتدا در کانال‌های زیر عضو شوید:</b>", ""]
+def join_text(status, lang="fa") -> str:
+    lines = [tr(lang, "join_title"), ""]
     for chan, joined in status:
         lines.append(f"{'✅' if joined else '❌'} {html.escape(chan.get('title') or '')}")
-    lines += ["", "بعد از عضویت، دکمه‌ی «عضو شدم» را بزنید."]
+    lines += ["", tr(lang, "join_after")]
     return "\n".join(lines)
 
 
-def join_markup(status) -> dict:
+def join_markup(status, lang="fa") -> dict:
     rows = []
     for chan, joined in status:
         if joined:
@@ -764,12 +871,12 @@ def join_markup(status) -> dict:
             f"https://t.me/{chan['username']}" if chan.get("username") else None
         )
         if link:
-            rows.append([{"text": f"📢 عضویت در {chan.get('title') or ''}"[:60], "url": link}])
-    rows.append([btn("✅ عضو شدم، بررسی کن", "jc:chk")])
+            rows.append([{"text": f"{tr(lang, 'join_btn')} {chan.get('title') or ''}"[:60], "url": link}])
+    rows.append([btn(tr(lang, "join_check_btn"), "jc:chk")])
     return {"inline_keyboard": rows}
 
 
-async def enforce_join(uid, chat_id) -> bool:
+async def enforce_join(uid, chat_id, lang="fa") -> bool:
     """اگر کاربر در همه‌ی کانال‌ها عضو نبود پیام می‌فرستد و True برمی‌گرداند."""
     try:
         status = await join_status(uid)
@@ -778,7 +885,7 @@ async def enforce_join(uid, chat_id) -> bool:
         return False
     if not status or all(j for _, j in status):
         return False
-    await send_message(chat_id, join_text(status), markup=join_markup(status))
+    await send_message(chat_id, join_text(status, lang), markup=join_markup(status, lang))
     return True
 
 
@@ -788,10 +895,17 @@ async def handle_join_check(cb: dict):
     msg = cb.get("message") or {}
     chat_id = (msg.get("chat") or {}).get("id")
     message_id = msg.get("message_id")
-    if not await is_admin(uid) and await maintenance_on():
+    lang = "fa"
+    if db.ENABLED and uid:
+        try:
+            lang = norm_lang(await db.get_lang(uid))
+        except Exception as e:
+            log("get_lang error:", repr(e))
+    admin = await is_admin(uid)
+    if not admin and await maintenance_on():
         await tg(
             "answerCallbackQuery",
-            {"callback_query_id": cb_id, "text": MAINTENANCE_USER_TEXT, "show_alert": True},
+            {"callback_query_id": cb_id, "text": tr(lang, "maintenance"), "show_alert": True},
         )
         return
     try:
@@ -802,14 +916,18 @@ async def handle_join_check(cb: dict):
     if status and not all(j for _, j in status):
         await tg(
             "answerCallbackQuery",
-            {"callback_query_id": cb_id, "text": "هنوز در همه‌ی کانال‌ها عضو نشده‌اید.", "show_alert": True},
+            {"callback_query_id": cb_id, "text": tr(lang, "join_not_yet"), "show_alert": True},
         )
         if chat_id and message_id:
-            await edit_message(chat_id, message_id, join_text(status), join_markup(status))
+            await edit_message(chat_id, message_id, join_text(status, lang), join_markup(status, lang))
         return
-    await tg("answerCallbackQuery", {"callback_query_id": cb_id, "text": "✅ عضویت شما تأیید شد."})
+    await tg("answerCallbackQuery", {"callback_query_id": cb_id, "text": tr(lang, "join_ok")})
     if chat_id and message_id:
-        await edit_message(chat_id, message_id, "✅ عضویت شما تأیید شد.\n\n" + WELCOME)
+        await edit_message(
+            chat_id, message_id,
+            tr(lang, "join_ok") + "\n\n" + tr(lang, "welcome"),
+            welcome_markup(lang, admin),
+        )
 
 
 # ---------- مدیریت کانال‌های اجباری (برای مدیران) ----------
@@ -924,6 +1042,9 @@ async def handle_callback(cb: dict):
 
     if data == "jc:chk":
         await handle_join_check(cb)
+        return
+    if data.startswith("lang:"):
+        await handle_lang_callback(cb)
         return
     if not data.startswith("adm:"):
         await answer()
@@ -1059,10 +1180,7 @@ async def handle_callback(cb: dict):
         log("callback error:", repr(e))
         traceback.print_exc()
         text, markup = DB_FAIL_TEXT, back_markup()
-    await edit_message(chat_id, message_id, text, markup)
-
-
-# ---------- وضعیت مسدود کردن ربات توسط کاربر ----------
+    await edit_message(chat_id, message_id, text, markup)# ---------- وضعیت مسدود کردن ربات توسط کاربر ----------
 
 async def handle_my_chat_member(ev: dict):
     chat = ev.get("chat") or {}
@@ -1082,15 +1200,6 @@ async def handle_my_chat_member(ev: dict):
 
 
 # ---------- پیام‌های کاربران ----------
-
-WELCOME = (
-    "سلام! 👋\n"
-    "یک پیام صوتی، فایل آهنگ (mp3) یا ویدیو برایم بفرستید تا نام آهنگ را پیدا کنم.\n\n"
-    "نکته: اگر آهنگ از اول فایل شروع نمی‌شود، موقع فرستادن فایل در بخش توضیح (caption) "
-    "ثانیه‌ی شروع را بنویسید. مثلاً 30 یا 1:20\n\n"
-    "محدودیت: فایل‌ها تا ۲۰ مگابایت."
-)
-
 
 def parse_start(text) -> float:
     t = (text or "").strip().translate(str.maketrans("۰۱۲۳۴۵۶۷۸۹٫", "0123456789."))
@@ -1136,11 +1245,11 @@ def result_text(info: dict) -> str:
     return f"🎵 <b>{title}</b>\n👤 {artist}\n\n<code>{label}</code>"
 
 
-def result_markups(info: dict) -> list:
+def result_markups(info: dict, lang="fa") -> list:
     """ابتدا با دکمه‌ی کپی؛ اگر تلگرام نپذیرفت، بدون آن."""
     row = [
-        {"text": "▶️ یوتیوب", "url": info["youtube"]},
-        {"text": "🟢 اسپاتیفای", "url": info["spotify"]},
+        {"text": tr(lang, "yt"), "url": info["youtube"]},
+        {"text": tr(lang, "sp"), "url": info["spotify"]},
     ]
     basic = {"inline_keyboard": [row]}
     label = song_label(info)
@@ -1149,13 +1258,13 @@ def result_markups(info: dict) -> list:
     full = {
         "inline_keyboard": [
             row,
-            [{"text": "📋 کپی نام آهنگ", "copy_text": {"text": label[:256]}}],
+            [{"text": tr(lang, "copy"), "copy_text": {"text": label[:256]}}],
         ]
     }
     return [full, basic]
 
 
-async def send_result(chat_id, info: dict, reply_to=None):
+async def send_result(chat_id, info: dict, reply_to=None, lang="fa"):
     caption = result_text(info)
     cover = info.get("cover")
     base = {"chat_id": chat_id, "parse_mode": "HTML"}
@@ -1163,7 +1272,7 @@ async def send_result(chat_id, info: dict, reply_to=None):
         base["reply_to_message_id"] = reply_to
         base["allow_sending_without_reply"] = True
 
-    for markup in result_markups(info):
+    for markup in result_markups(info, lang):
         if cover:  # اول با عکس کاور
             data = await tg("sendPhoto", {**base, "photo": cover, "caption": caption, "reply_markup": markup})
             if data.get("ok"):
@@ -1185,7 +1294,7 @@ async def handle_message(msg: dict, process, add_links):
     chat_id = chat["id"]
     mid = msg.get("message_id")
 
-    # ثبت کاربر در پایگاه داده (و خواندن وضعیت مسدودیت)
+    # ثبت کاربر در پایگاه داده (و خواندن وضعیت مسدودیت و زبان)
     row = None
     if db.ENABLED and uid:
         try:
@@ -1193,22 +1302,32 @@ async def handle_message(msg: dict, process, add_links):
         except Exception as e:
             log("upsert_user error:", repr(e))
     admin = await is_admin(uid)
+    lang = norm_lang((row or {}).get("lang"))
+    text = (msg.get("text") or "").strip()
 
     if row and row.get("is_banned") and not admin:
-        await send_message(chat_id, "⛔ دسترسی شما به این ربات مسدود شده است.")
+        await send_message(chat_id, tr(lang, "banned"))
         return
 
     # حالت تعمیر: فقط مدیران می‌توانند از ربات استفاده کنند
     if not admin and await maintenance_on():
-        await send_message(chat_id, MAINTENANCE_USER_TEXT)
+        await send_message(chat_id, tr(lang, "maintenance"))
+        return
+
+    # کاربر جدید (هنوز زبان انتخاب نکرده): اول انتخاب زبان
+    if text.startswith("/start") and row is not None and not row.get("lang"):
+        await send_message(chat_id, CHOOSE_LANG_TEXT, markup=lang_markup())
         return
 
     # جویین اجباری: کاربران عادی باید در کانال‌های تعیین‌شده عضو باشند (مدیران معاف‌اند)
     if not admin and db.ENABLED and uid:
-        if await enforce_join(uid, chat_id):
+        if await enforce_join(uid, chat_id, lang):
             return
 
-    text = (msg.get("text") or "").strip()
+    # تغییر زبان
+    if text.startswith("/language"):
+        await send_message(chat_id, CHOOSE_LANG_TEXT, markup=lang_markup())
+        return
 
     # دستورهای اصلی (مرحله‌ی نیمه‌کاره‌ی مدیر را هم لغو می‌کنند)
     if text.startswith(("/start", "/help", "/settings")) or (admin and text == "تنظیمات"):
@@ -1224,7 +1343,7 @@ async def handle_message(msg: dict, process, add_links):
                     markup=menu_markup(bool(OWNER_ID and uid == OWNER_ID)),
                 )
             return
-        await send_message(chat_id, WELCOME, markup=SETTINGS_BUTTON if admin else None)
+        await send_message(chat_id, tr(lang, "welcome"), markup=welcome_markup(lang, admin))
         return
 
     # اگر مدیر وسط یک مرحله است (مثلاً منتظر شناسه یا پیام همگانی)
@@ -1241,16 +1360,16 @@ async def handle_message(msg: dict, process, add_links):
 
     picked = pick_file(msg)
     if not picked:
-        await send_message(chat_id, "لطفاً یک پیام صوتی، فایل آهنگ یا ویدیو بفرستید. راهنما: /help", mid)
+        await send_message(chat_id, tr(lang, "send_file"), mid)
         return
 
     file_id, size, suffix = picked
     if size and size > TG_MAX:
-        await send_message(chat_id, "این فایل بزرگ‌تر از ۲۰ مگابایت است. فایل کوچک‌تری بفرستید.", mid)
+        await send_message(chat_id, tr(lang, "too_big"), mid)
         return
 
     start = parse_start(msg.get("caption"))
-    await send_message(chat_id, "در حال شناسایی… (ممکن است تا یک دقیقه طول بکشد)", mid)
+    await send_message(chat_id, tr(lang, "processing"), mid)
 
     try:
         async with httpx.AsyncClient(timeout=60) as c:
@@ -1258,34 +1377,30 @@ async def handle_message(msg: dict, process, add_links):
             data = r.json()
             if not data.get("ok"):
                 log("getFile failed:", r.text[:300])
-                await send_message(chat_id, "فایل دریافت نشد. شاید بیش از ۲۰ مگابایت است.", mid)
+                await send_message(chat_id, tr(lang, "file_fail"), mid)
                 return
             fr = await c.get(f"{TG_FILE}/{data['result']['file_path']}")
             raw = fr.content
     except Exception as e:
         log("download error:", repr(e))
-        await send_message(chat_id, "دریافت فایل از تلگرام شکست خورد. دوباره امتحان کنید.", mid)
+        await send_message(chat_id, tr(lang, "download_fail"), mid)
         return
 
     log(f"file {len(raw)} bytes, suffix={suffix}, start={start}")
     try:
         info = await asyncio.wait_for(process(raw, suffix, start), timeout=TOTAL_TIMEOUT)
     except ValueError:
-        await send_message(chat_id, "این فایل صدا ندارد یا خوانده نشد. فایل دیگری امتحان کنید.", mid)
+        await send_message(chat_id, tr(lang, "bad_audio"), mid)
         return
     except asyncio.TimeoutError:
-        await send_message(chat_id, "شناسایی بیش از حد طول کشید. کمی بعد دوباره امتحان کنید.", mid)
+        await send_message(chat_id, tr(lang, "timeout"), mid)
         return
 
     if not info:
-        await send_message(
-            chat_id,
-            "آهنگ پیدا نشد. از بخش دیگری از آهنگ (با نوشتن ثانیه‌ی شروع در توضیح فایل) امتحان کنید.",
-            mid,
-        )
+        await send_message(chat_id, tr(lang, "not_found"), mid)
         return
 
-    await send_result(chat_id, add_links(info), mid)
+    await send_result(chat_id, add_links(info), mid, lang)
     if db.ENABLED and uid:
         try:
             await db.log_recognition(uid, info.get("title"), info.get("artist"), info.get("source"))
