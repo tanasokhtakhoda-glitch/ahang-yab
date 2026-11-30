@@ -67,7 +67,7 @@ async def count(table: str, **filters) -> int:
 # ---------- کاربران ----------
 
 async def upsert_user(u: dict) -> Optional[dict]:
-    """کاربر را ثبت یا به‌روز می‌کند و ردیف او (شامل is_banned) را برمی‌گرداند."""
+    """کاربر را ثبت یا به‌روز می‌کند و ردیف او (شامل is_banned و lang) را برمی‌گرداند."""
     payload = {
         "telegram_id": u["id"],
         "username": u.get("username"),
@@ -97,6 +97,24 @@ async def get_user(user_id: int) -> Optional[dict]:
     )
     rows = r.json()
     return rows[0] if rows else None
+
+
+async def set_lang(user_id: int, lang: str):
+    await _req(
+        "PATCH", "users",
+        params={"telegram_id": f"eq.{user_id}"},
+        json={"lang": lang},
+        prefer="return=minimal",
+    )
+
+
+async def get_lang(user_id: int) -> Optional[str]:
+    r = await _req(
+        "GET", "users",
+        params={"telegram_id": f"eq.{user_id}", "select": "lang", "limit": "1"},
+    )
+    rows = r.json()
+    return rows[0].get("lang") if rows else None
 
 
 async def set_blocked(user_id: int, blocked: bool):
@@ -204,10 +222,7 @@ async def remove_admin(user_id: int):
         params={"telegram_id": f"eq.{user_id}"},
         prefer="return=minimal",
     )
-    invalidate_admin_cache()
-
-
-# ---------- کانال‌های جوین اجباری ----------
+    invalidate_admin_cache()# ---------- کانال‌های جوین اجباری ----------
 
 _chan_cache = (0.0, [])
 
