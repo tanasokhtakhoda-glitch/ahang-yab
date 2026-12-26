@@ -1273,20 +1273,28 @@ async def send_result(chat_id, info: dict, reply_to=None, lang="fa"):
         base["reply_to_message_id"] = reply_to
         base["allow_sending_without_reply"] = True
 
+    log("recognition result sending:", "chat_id=", chat_id, "title=", info.get("title"), "cover=", bool(cover))
     last_error = None
-    for markup in result_markups(info, lang):
+    for attempt, markup in enumerate(result_markups(info, lang), 1):
         if cover:
             data = await tg("sendPhoto", {**base, "photo": cover, "caption": caption, "reply_markup": markup})
             if data.get("ok"):
+                sent_id = (data.get("result") or {}).get("message_id")
+                log("recognition result delivered via photo:", "chat_id=", chat_id, "message_id=", sent_id)
                 return
             last_error = data
+            log("recognition sendPhoto attempt failed:", attempt, str(data)[:500])
         data = await tg(
             "sendMessage",
             {**base, "text": caption, "reply_markup": markup, "disable_web_page_preview": True},
         )
         if data.get("ok"):
+            sent_id = (data.get("result") or {}).get("message_id")
+            log("recognition result delivered via message:", "chat_id=", chat_id, "message_id=", sent_id)
             return
         last_error = data
+        log("recognition sendMessage attempt failed:", attempt, str(data)[:500])
+    log("recognition result delivery exhausted:", "chat_id=", chat_id, str(last_error)[:500])
     raise RuntimeError(f"Telegram could not deliver recognition result: {str(last_error)[:500]}")
 
 
