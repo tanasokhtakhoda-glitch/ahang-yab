@@ -1411,9 +1411,7 @@ async def handle_message(msg: dict, process, add_links):
 # ---------- نقطه‌ی ورود ----------
 
 async def handle_update(update: dict, process, add_links):
-    update_id = update.get("update_id")
-    if db.ENABLED and update_id is not None and not await db.mark_update(update_id):
-        return  # قبلاً پردازش شده
+    """Process an update and propagate failures so the durable queue can retry."""
     try:
         if "my_chat_member" in update:
             await handle_my_chat_member(update["my_chat_member"])
@@ -1424,3 +1422,4 @@ async def handle_update(update: dict, process, add_links):
     except Exception as e:
         log("handle_update error:", repr(e))
         traceback.print_exc()
+        raise
