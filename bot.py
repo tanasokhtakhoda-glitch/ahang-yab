@@ -91,19 +91,23 @@ async def edit_message(chat_id, message_id, text, markup=None):
 
 
 async def setup_webhook():
-    base = os.getenv("RENDER_EXTERNAL_URL", "").rstrip("/")
+    # Prefer the durable Supabase Edge Function endpoint. Fall back to the
+    # original Render endpoint when TELEGRAM_WEBHOOK_URL is not configured.
+    webhook_url = os.getenv("TELEGRAM_WEBHOOK_URL", "").strip()
+    if not webhook_url:
+        base = os.getenv("RENDER_EXTERNAL_URL", "").rstrip("/")
+        webhook_url = f"{base}/telegram/webhook" if base else ""
     log(f"database={'on' if db.ENABLED else 'off'}, owner={'set' if OWNER_ID else 'MISSING'}")
-    if not (BOT_TOKEN and WEBHOOK_SECRET and base):
-        log("telegram bot disabled (BOT_TOKEN / WEBHOOK_SECRET / RENDER_EXTERNAL_URL missing)")
+    if not (BOT_TOKEN and WEBHOOK_SECRET and webhook_url):
+        log("telegram bot disabled (BOT_TOKEN / WEBHOOK_SECRET / webhook URL missing)")
         return
     data = await tg(
         "setWebhook",
         {
-            "url": f"{base}/telegram/webhook",
+            "url": webhook_url,
             "secret_token": WEBHOOK_SECRET,
             "allowed_updates": ["message", "callback_query", "my_chat_member"],
-            # Render Free can throttle bursts; serialize Telegram webhook deliveries.
-            "max_connections": 1,
+            "max_connections": 40,
             "drop_pending_updates": False,
         },
         timeout=20,
