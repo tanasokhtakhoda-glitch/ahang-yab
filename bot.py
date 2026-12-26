@@ -1265,6 +1265,7 @@ def result_markups(info: dict, lang="fa") -> list:
 
 
 async def send_result(chat_id, info: dict, reply_to=None, lang="fa"):
+    """Send the recognition result; raise if Telegram rejects every delivery attempt."""
     caption = result_text(info)
     cover = info.get("cover")
     base = {"chat_id": chat_id, "parse_mode": "HTML"}
@@ -1272,17 +1273,21 @@ async def send_result(chat_id, info: dict, reply_to=None, lang="fa"):
         base["reply_to_message_id"] = reply_to
         base["allow_sending_without_reply"] = True
 
+    last_error = None
     for markup in result_markups(info, lang):
-        if cover:  # اول با عکس کاور
+        if cover:
             data = await tg("sendPhoto", {**base, "photo": cover, "caption": caption, "reply_markup": markup})
             if data.get("ok"):
                 return
+            last_error = data
         data = await tg(
             "sendMessage",
             {**base, "text": caption, "reply_markup": markup, "disable_web_page_preview": True},
         )
         if data.get("ok"):
             return
+        last_error = data
+    raise RuntimeError(f"Telegram could not deliver recognition result: {str(last_error)[:500]}")
 
 
 async def handle_message(msg: dict, process, add_links):
@@ -1411,9 +1416,7 @@ async def handle_message(msg: dict, process, add_links):
 # ---------- نقطه‌ی ورود ----------
 
 async def handle_update(update: dict, process, add_links):
-    update_id = update.get("update_id")
-    if db.ENABLED and update_id is not None and not await db.mark_update(update_id):
-        return  # قبلاً پردازش شده
+    """Process an update and propagate failures so the durable queue can retry."""
     try:
         if "my_chat_member" in update:
             await handle_my_chat_member(update["my_chat_member"])
@@ -1424,3 +1427,4 @@ async def handle_update(update: dict, process, add_links):
     except Exception as e:
         log("handle_update error:", repr(e))
         traceback.print_exc()
+        raise
