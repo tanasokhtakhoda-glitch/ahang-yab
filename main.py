@@ -8,12 +8,11 @@ import os
 import tempfile
 import time
 import urllib.parse
-from collections import deque
 from contextlib import asynccontextmanager
 from pathlib import Path
 
 import httpx
-from fastapi import BackgroundTasks, FastAPI, File, Form, Request, UploadFile
+from fastapi import FastAPI, File, Form, Request, UploadFile
 from fastapi.responses import FileResponse, JSONResponse, Response
 from PIL import Image, ImageDraw
 from shazamio import Shazam
@@ -27,7 +26,6 @@ CLIP_SECONDS = 15  # مقدار صدایی که برای تشخیص فرستاد
 FFMPEG_TIMEOUT = 40  # حداکثر زمان تبدیل صدا
 TOTAL_TIMEOUT = 75  # حداکثر زمان کل یک شناسایی
 
-seen_updates = deque(maxlen=300)
 shazam = Shazam()
 
 # پیام‌های سیستمی تلگرام (مثل «پیامی پین شد») که نباید جواب داده شوند
@@ -66,11 +64,49 @@ async def cleanup_self_user():
         log("cleanup_self_user error:", repr(e))
 
 
+async def telegram_queue_worker():
+    """Process durable Telegram updates stored in Supabase."""
+    if not db.ENABLED:
+        log("telegram queue disabled: Supabase is not configured")
+        return
+    log("telegram queue worker started")
+    while True:
+        try:
+            jobs = await db.claim_telegram_updates(limit=1)
+            if not jobs:
+                await asyncio.sleep(2)
+                continue
+            job = jobs[0]
+            update_id = int(job["update_id"])
+            try:
+                await bot.handle_update(job["payload"], process, add_links)
+                await db.complete_telegram_update(update_id)
+                log("telegram update completed:", update_id)
+            except asyncio.CancelledError:
+                raise
+            except Exception as exc:
+                log("telegram update failed:", update_id, repr(exc))
+                await db.retry_telegram_update(update_id, repr(exc)[:1000], int(job.get("attempts") or 1))
+        except asyncio.CancelledError:
+            raise
+        except Exception as exc:
+            log("telegram queue worker error:", repr(exc))
+            await asyncio.sleep(5)
+
+
 @asynccontextmanager
 async def lifespan(app_: FastAPI):
+    worker = asyncio.create_task(telegram_queue_worker())
     asyncio.create_task(bot.setup_webhook())
     asyncio.create_task(cleanup_self_user())
-    yield
+    try:
+        yield
+    finally:
+        worker.cancel()
+        try:
+            await worker
+        except asyncio.CancelledError:
+            pass
 
 
 app = FastAPI(lifespan=lifespan)
@@ -302,17 +338,27 @@ async def recognize(file: UploadFile = File(...), start: float = Form(0)):
 # ---------- ربات تلگرام (منطق اصلی در bot.py است) ----------
 
 @app.post("/telegram/webhook")
-async def telegram_webhook(request: Request, background: BackgroundTasks):
+async def telegram_webhook(request: Request):
     if not bot.BOT_TOKEN or not bot.WEBHOOK_SECRET:
         return JSONResponse({"ok": False}, status_code=404)
     if request.headers.get("X-Telegram-Bot-Api-Secret-Token") != bot.WEBHOOK_SECRET:
         return JSONResponse({"ok": False}, status_code=403)
-    update = await request.json()
-    if is_service_update(update):  # مثلاً پیام سیستمی «پیامی پین شد»؛ جواب لازم ندارد
+    try:
+        update = await request.json()
+    except Exception:
+        return JSONResponse({"ok": False, "error": "invalid_json"}, status_code=400)
+    if is_service_update(update):
         return {"ok": True}
     uid = update.get("update_id")
-    if uid in seen_updates:  # تلگرام گاهی همان پیام را دوباره می‌فرستد
+    if not isinstance(uid, int):
+        return JSONResponse({"ok": False, "error": "missing_update_id"}, status_code=400)
+    if not db.ENABLED:
+        log("cannot accept Telegram update: Supabase is not configured", uid)
+        return JSONResponse({"ok": False, "error": "queue_unavailable"}, status_code=503)
+    try:
+        inserted = await db.enqueue_telegram_update(uid, update)
+        log("telegram update queued:", uid, "new" if inserted else "duplicate")
         return {"ok": True}
-    seen_updates.append(uid)
-    background.add_task(bot.handle_update, update, process, add_links)
-    return {"ok": True}
+    except Exception as exc:
+        log("telegram webhook queue insert failed:", uid, repr(exc))
+        return JSONResponse({"ok": False, "error": "queue_unavailable"}, status_code=503)
