@@ -28,21 +28,21 @@ create or replace function public.claim_telegram_updates(p_limit integer default
 returns setof public.telegram_update_queue
 language sql
 security definer
-set search_path = public
+set search_path = ''
 as $$
     with candidates as (
-        select id
-        from public.telegram_update_queue
+        select q.id
+        from public.telegram_update_queue as q
         where
-            (status in ('pending', 'retry') and available_at <= now())
-            or (status = 'processing' and locked_at < now() - interval '5 minutes')
-        order by created_at
+            (q.status in ('pending', 'retry') and q.available_at <= now())
+            or (q.status = 'processing' and q.locked_at < now() - interval '5 minutes')
+        order by q.created_at
         limit greatest(1, least(coalesce(p_limit, 1), 5))
         for update skip locked
     )
-    update public.telegram_update_queue q
+    update public.telegram_update_queue as q
     set status = 'processing', attempts = q.attempts + 1, locked_at = now()
-    from candidates c
+    from candidates as c
     where q.id = c.id
     returning q.*;
 $$;
