@@ -37,8 +37,8 @@ as $$
             (status in ('pending', 'retry') and available_at <= now())
             or (status = 'processing' and locked_at < now() - interval '5 minutes')
         order by created_at
-        for update skip locked
         limit greatest(1, least(coalesce(p_limit, 1), 5))
+        for update skip locked
     )
     update public.telegram_update_queue q
     set status = 'processing', attempts = q.attempts + 1, locked_at = now()
