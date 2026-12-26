@@ -53,6 +53,21 @@ async def _req(method, table, *, params=None, json=None, prefer=None):
     return r
 
 
+
+async def _rpc(function_name: str, payload: dict):
+    """Call a Supabase PostgREST RPC function."""
+    global _client
+    if _client is None:
+        _client = httpx.AsyncClient(timeout=15)
+    headers = {"apikey": KEY, "Content-Type": "application/json"}
+    if KEY.startswith("eyJ"):
+        headers["Authorization"] = f"Bearer {KEY}"
+    r = await _client.post(f"{URL}/rest/v1/rpc/{function_name}", json=payload, headers=headers)
+    if r.status_code >= 400:
+        raise RuntimeError(f"RPC {function_name} -> {r.status_code}: {r.text[:300]}")
+    return r
+
+
 async def count(table: str, **filters) -> int:
     params = {"select": "*", "limit": "1"}
     params.update(filters)
@@ -501,3 +516,47 @@ async def song_stats() -> dict:
         count("recognitions", created_at=f"gte.{iso(week)}"),
     )
     return {"total": total, "today": today_n, "week": week_n}
+
+
+# ---------- Durable Telegram update queue ----------
+
+async def enqueue_telegram_update(update_id: int, payload: dict) -> bool:
+    r = await _req(
+        "POST", "telegram_update_queue",
+        params={"on_conflict": "update_id"},
+        json={"update_id": update_id, "payload": payload, "status": "pending"},
+        prefer="resolution=ignore-duplicates,return=representation",
+    )
+    return bool(r.json())
+
+
+async def claim_telegram_updates(limit: int = 1) -> list:
+    r = await _rpc("claim_telegram_updates", {"p_limit": max(1, min(int(limit), 5))})
+    return r.json() or []
+
+
+async def complete_telegram_update(update_id: int):
+    await _req(
+        "PATCH", "telegram_update_queue",
+        params={"update_id": f"eq.{update_id}"},
+        json={"status": "done", "processed_at": iso(now_utc()), "locked_at": None, "last_error": None},
+        prefer="return=minimal",
+    )
+
+
+async def retry_telegram_update(update_id: int, error: str, attempts: int = 1):
+    attempts = max(1, int(attempts))
+    status = "dead" if attempts >= 10 else "retry"
+    delay = 0 if status == "dead" else min(300, 2 ** min(attempts, 8))
+    await _req(
+        "PATCH", "telegram_update_queue",
+        params={"update_id": f"eq.{update_id}"},
+        json={
+            "status": status,
+            "available_at": iso(now_utc() + timedelta(seconds=delay)),
+            "locked_at": None,
+            "last_error": (error or "unknown error")[:1000],
+        },
+        prefer="return=minimal",
+    )
+    log("telegram update scheduled:", update_id, "status=", status, "delay=", delay)
