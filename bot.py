@@ -102,6 +102,9 @@ async def setup_webhook():
             "url": f"{base}/telegram/webhook",
             "secret_token": WEBHOOK_SECRET,
             "allowed_updates": ["message", "callback_query", "my_chat_member"],
+            # Render Free can throttle bursts; serialize Telegram webhook deliveries.
+            "max_connections": 1,
+            "drop_pending_updates": False,
         },
         timeout=20,
     )
